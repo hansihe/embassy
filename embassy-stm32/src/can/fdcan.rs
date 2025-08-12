@@ -24,6 +24,7 @@ pub use super::common::{BufferedCanReceiver, BufferedCanSender};
 use super::common::{InfoRef, RxInfoRef, TxInfoRef};
 use super::enums::*;
 use super::frame::*;
+use super::mcan_impl::McanInstance;
 use super::util;
 
 /// Timestamp for incoming packets. Use Embassy time when enabled.
@@ -948,7 +949,8 @@ pub struct FdcanInstance<'a, T: Instance>(Peri<'a, T>);
 macro_rules! impl_fdcan {
     ($inst:ident,
         //$irq0:ident, $irq1:ident,
-        $msg_ram_inst:ident, $msg_ram_offset:literal) => {
+        $msg_ram_inst:ident, $msg_ram_offset:literal, $msg_ram_size:literal) => {
+
         impl SealedInstance for peripherals::$inst {
             const MSG_RAM_OFFSET: usize = $msg_ram_offset;
 
@@ -969,8 +971,22 @@ macro_rules! impl_fdcan {
 
         }
 
+        impl McanInstance for peripherals::$inst {
+            fn state() -> &'static mcan::State {
+                &$inst::NEW_STATE
+            }
+        }
+
         #[allow(non_snake_case)]
         pub(crate) mod $inst {
+            pub(crate) static NEW_STATE: mcan::State = unsafe {
+                mcan::State::new(
+                    (crate::pac::$inst).as_ptr(),
+                    (crate::pac::$msg_ram_inst).as_ptr(),
+                    $msg_ram_offset,
+                    $msg_ram_size
+                )
+            };
 
             foreach_interrupt!(
                 ($inst,can,FDCAN,IT0,$irq:ident) => {
@@ -986,25 +1002,21 @@ macro_rules! impl_fdcan {
             type IT1Interrupt = $inst::Interrupt1;
         }
     };
-
-    ($inst:ident, $msg_ram_inst:ident) => {
-        impl_fdcan!($inst, $msg_ram_inst, 0);
-    };
 }
 
 #[cfg(not(can_fdcan_h7))]
 foreach_peripheral!(
-    (can, FDCAN) => { impl_fdcan!(FDCAN, FDCANRAM); };
-    (can, FDCAN1) => { impl_fdcan!(FDCAN1, FDCANRAM1); };
-    (can, FDCAN2) => { impl_fdcan!(FDCAN2, FDCANRAM2); };
-    (can, FDCAN3) => { impl_fdcan!(FDCAN3, FDCANRAM3); };
+    (can, FDCAN) => { impl_fdcan!(FDCAN, FDCANRAM, 0x0000, 0x03FF); };
+    (can, FDCAN1) => { impl_fdcan!(FDCAN1, FDCANRAM1, 0x0000, 0x03FF); };
+    (can, FDCAN2) => { impl_fdcan!(FDCAN2, FDCANRAM2, 0x0000, 0x03FF); };
+    (can, FDCAN3) => { impl_fdcan!(FDCAN3, FDCANRAM3, 0x0000, 0x03FF); };
 );
 
 #[cfg(can_fdcan_h7)]
 foreach_peripheral!(
-    (can, FDCAN1) => { impl_fdcan!(FDCAN1, FDCANRAM, 0x0000); };
-    (can, FDCAN2) => { impl_fdcan!(FDCAN2, FDCANRAM, 0x0C00); };
-    (can, FDCAN3) => { impl_fdcan!(FDCAN3, FDCANRAM, 0x1800); };
+    (can, FDCAN1) => { impl_fdcan!(FDCAN1, FDCANRAM, 0x0000, 0x0BFF); };
+    (can, FDCAN2) => { impl_fdcan!(FDCAN2, FDCANRAM, 0x0C00, 0x0BFF); };
+    (can, FDCAN3) => { impl_fdcan!(FDCAN3, FDCANRAM, 0x1800, 0x0BFF); };
 );
 
 pin_trait!(RxPin, Instance);

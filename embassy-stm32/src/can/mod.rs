@@ -12,3 +12,9 @@ pub mod frame;
 pub mod util;
 
 pub use frame::Frame;
+
+mod mcan_impl;
+pub use mcan;
+pub use mcan_impl::{
+    new_mcan, IT0InterruptHandler as McanIT0InterruptHandler, IT1InterruptHandler as McanIT1InterruptHandler,
+};

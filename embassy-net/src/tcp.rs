@@ -447,6 +447,11 @@ impl<'a> TcpSocket<'a> {
     pub fn can_recv(&self) -> bool {
         self.io.with(|s, _| s.can_recv())
     }
+
+    /// Alter options on the interior socket
+    pub fn with_mut(&mut self, f: impl FnOnce(&mut tcp::Socket, &mut Interface)) {
+        self.io.with_mut(f)
+    }
 }
 
 impl<'a> Drop for TcpSocket<'a> {

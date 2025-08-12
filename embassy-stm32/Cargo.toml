@@ -72,6 +72,8 @@ embedded-storage-async = { version = "0.4.1" }
 rand-core-06 = { package = "rand_core", version = "0.6" }
 rand-core-09 = { package = "rand_core", version = "0.9" }
 
+mcan = { path = "/home/hansihe/proj/embedded/mcan/mcan" }
+# mcan = { git = "https://github.com/hansihe/mcan" }
 
 defmt = { version = "1.0.1", optional = true }
 log = { version = "0.4.14", optional = true }
@@ -129,7 +131,8 @@ defmt = [
     "embassy-net-driver/defmt",
     "embassy-time?/defmt",
     "embassy-usb-synopsys-otg/defmt",
-    "stm32-metapac/defmt"
+    "stm32-metapac/defmt",
+    "mcan/defmt",
 ]
 
 exti = []
